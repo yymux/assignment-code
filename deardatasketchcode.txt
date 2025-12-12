@@ -1,0 +1,187 @@
+String[] seasons = {
+"00-01","01-02","02-03","03-04",
+"04-05","05-06","06-07","07-08","08-09",
+"09-10","10-11","11-12","12-13","13-14",
+"14-15","15-16","16-17","17-18","18-19",
+"19-20","20-21","21-22","22-23","23-24","24-25"
+};
+
+
+String[] champions = {
+"Manchester United",
+"Arsenal",
+"Manchester United", 
+"Arsenal", 
+
+
+"Chelsea","Chelsea","Manchester United","Manchester United","Manchester United",
+"Chelsea","Manchester United","Manchester City","Manchester United","Manchester City",
+"Chelsea","Leicester City","Chelsea","Manchester City","Manchester City",
+"Liverpool","Manchester City","Manchester City","Manchester City","Manchester City","Liverpool"
+};
+
+
+int[] points = {
+80,87,83,90, 95, 91, 89, 87, 90, 86, 80, 89, 89, 86, 87, 81, 93, 100, 98, 99, 86, 93, 89, 91, 84 
+};
+
+HashMap<String, Integer> teamColor;
+int margin = 80;
+int bottomMargin = 140;
+int topMargin = 60;
+
+void setup() {
+  size(1100, 700);
+  teamColor = new HashMap<String, Integer>();
+  teamColor.put("Arsenal", color(230, 80, 80)); 
+  teamColor.put("Chelsea", color(30, 90, 180));
+  teamColor.put("Manchester United", color(200, 40, 40));
+  teamColor.put("Manchester City", color(100, 170, 220));
+  teamColor.put("Liverpool", color(160, 20, 20));
+  teamColor.put("Leicester City", color(80, 130, 90));
+  smooth();
+}
+
+void draw() {
+  background(255);
+  drawTitle();
+  drawAxesAndGrid();
+  drawAverageLine();
+  drawBars();
+  drawLegend();
+}
+
+void drawTitle() {
+  fill(0);
+  textAlign(CENTER, CENTER);
+  textSize(20);
+  text("Premier League Champions & Points (2000 - 2025)", width/2, 28);
+  textSize(12);
+}
+
+void drawAxesAndGrid() {
+  stroke(200);
+  int maxPoints = 105;
+  int ticks = 5;
+  for (int i = 0; i <= ticks; i++) {
+    float y = map(i, 0, ticks, topMargin, height - bottomMargin);
+    float val = map(i, 0, ticks, maxPoints, 0);
+    stroke(230);
+    line(margin, y, width - margin, y);
+    noStroke();
+    fill(80);
+    textAlign(RIGHT, CENTER);
+    text(int(val), margin - 8, y);
+  }
+}
+
+void drawBars() {
+  int n = seasons.length;
+  float chartWidth = width - margin*2;
+  float barW = chartWidth / n * 0.7;
+  float gap = (chartWidth - barW * n) / (n - 1);
+  float x = margin;
+  int maxPoints = 105;
+
+  for (int i = 0; i < n; i++) {
+    float normalized = map(points[i], 0, maxPoints, height - bottomMargin, topMargin);
+    float h = (height - bottomMargin) - normalized; // bar height
+    int c = teamColor.containsKey(champions[i]) ? teamColor.get(champions[i]) : color(150);
+    fill(c);
+    noStroke();
+    rect(x, height - bottomMargin - h, barW, h, 6);
+    pushMatrix(); 
+    translate(x + barW/2, height - bottomMargin + 12);
+    fill(0);
+    textAlign(CENTER, TOP);
+    textSize(10);
+    text(seasons[i], 0, 0);
+    popMatrix();
+    fill(0);
+    textAlign(CENTER, BOTTOM);
+    textSize(10);
+    text(getAbbrev(champions[i]), x + barW/2, height - bottomMargin - h - 6);
+    if (mouseX >= x && mouseX <= x + barW && mouseY >= height - bottomMargin - h && mouseY <= height - bottomMargin) {
+      drawTooltip(i, x + barW/2, height - bottomMargin - h - 10);
+    }
+    x += barW + gap;
+  }
+}
+
+String getAbbrev(String team) {
+  if (team.equals("Manchester United"))
+    return "MUN";
+  if (team.equals("Manchester City"))
+    return "MCI";
+  if (team.equals("Leicester City"))
+    return "LEI";
+  if (team.equals("Chelsea"))
+    return "CHE";
+  if (team.equals("Liverpool"))
+    return "LIV";
+  return team.substring(0, min(3, team.length())).toUpperCase();
+}
+
+void drawTooltip(int idx, float cx, float yTop) {
+  String s1 = seasons[idx] + " — " + champions[idx];
+  String s2 = "Points: " + points[idx];
+  textSize(12);
+  float w1 = textWidth(s1);
+  float w2 = textWidth(s2);
+  float w = max(w1, w2) + 16;
+  float h = 36;
+  float x = constrain(cx - w/2, 10, width - 10 - w);
+
+  fill(255, 250);
+  stroke(60);
+  rect(x, yTop - h, w, h, 6);
+  noStroke();
+  fill(0);
+  textAlign(LEFT, TOP);
+  text(s1, x + 8, yTop - h + 6);
+  text(s2, x + 8, yTop - h + 20);
+}
+
+void drawLegend() {
+  ArrayList<String> seen = new ArrayList<String>();
+  for (String t : champions) if (!seen.contains(t)) seen.add(t);
+  float lx = margin;
+  float ly = height - 48;
+  textSize(12);
+  textAlign(LEFT, CENTER);
+  for (int i = 0; i < seen.size(); i++) {
+    String t = seen.get(i);
+    int c = teamColor.containsKey(t) ? teamColor.get(t) : color(150);
+    fill(c);
+    rect(lx, ly - 8, 18, 18, 4);
+    fill(0);
+    text(t + " (" + countTitles(t) + ")", lx + 26, ly + 1);
+    lx += 160;
+    if (lx > width - margin - 140) {
+      lx = margin;
+      ly += 24;
+    }
+  }
+}
+
+int countTitles(String team) {
+  int c = 0;
+  for (String t : champions) if (t.equals(team)) c++;
+  return c;
+}
+
+void drawAverageLine() {
+  float sum = 0;
+  for (int p : points) sum += p;
+  float avg = sum / points.length;
+  int maxPoints = 105;
+  float y = map(avg, 0, maxPoints, height - bottomMargin, topMargin);
+  stroke(180);
+  strokeWeight(1);
+  line(margin, y, width - margin, y);
+  noStroke();
+  fill(80);
+  textAlign(RIGHT, CENTER);
+  textSize(11);
+  text("Avg " + nf(avg, 0, 1), margin - 10, y);
+}
